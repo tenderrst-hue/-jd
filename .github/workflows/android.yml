@@ -26,8 +26,8 @@ jobs:
 
       - name: Extract OpenGD
         run: |
-          mkdir source
-          unzip -q OpenGD_HideAndSeek.zip -d source
+          mkdir -p source
+          unzip -q -o OpenGD_HideAndSeek.zip -d source
           test -f source/OpenGD-main/CMakeLists.txt
           test -f source/OpenGD-main/proj.android/gradlew
           test -f source/OpenGD-main/proj.android/settings.gradle
@@ -40,16 +40,17 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: ''
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platforms;android-33" "build-tools;33.0.2" "cmake;3.22.1" "ndk;25.2.9519653"
+          sdkmanager --install "platforms;android-33" "build-tools;33.0.2" "cmake;3.22.1" "ndk;25.2.9519653"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_PATH"
 
       - name: Get Axmol engine
         run: |
-          git clone --depth 1 https://github.com/axmolengine/axmol "$RUNNER_TEMP/axmol"
+          git clone --depth 1 --recurse-submodules https://github.com/axmolengine/axmol "$RUNNER_TEMP/axmol"
+          test -f "$RUNNER_TEMP/axmol/core/platform/android/libaxmol/axutils.gradle"
           echo "AX_ROOT=$RUNNER_TEMP/axmol" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/axmol/tools" >> "$GITHUB_PATH"
 
@@ -62,7 +63,9 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleRelease
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp app/build/outputs/apk/release/*.apk "$GITHUB_WORKSPACE/out/OpenGD.apk"
+          APK="$(find app/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          cp "$APK" "$GITHUB_WORKSPACE/out/OpenGD.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
