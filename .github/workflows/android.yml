@@ -45,7 +45,7 @@ jobs:
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
       - name: Install Android build tools
         run: |
-          sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "cmake;3.30.0" "ndk;27.2.12479018"
+          sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_PATH"
 
@@ -63,7 +63,7 @@ jobs:
           test -f "$GITHUB_WORKSPACE/axmol/core/platform/android/libaxmol/axutils.gradle"
           mkdir -p "$GITHUB_WORKSPACE/axmol/1k"
           printf "android_sdk_root=%s\n" "$ANDROID_HOME" > "$GITHUB_WORKSPACE/axmol/1k/.env"
-          sed -i "s/^ndk=.*/ndk=27.2.12479018/; s/^cmake=.*/cmake=3.30.0/" "$GITHUB_WORKSPACE/axmol/1k/build.profiles"
+          sed -i "s/^ndk=.*/ndk=27.2.12479018/; s/^cmake=.*/cmake=3.22.1/" "$GITHUB_WORKSPACE/axmol/1k/build.profiles"
           echo "AX_ROOT=$GITHUB_WORKSPACE/axmol" >> "$GITHUB_ENV"
           echo "$GITHUB_WORKSPACE/axmol/tools/cmdline" >> "$GITHUB_PATH"
 
