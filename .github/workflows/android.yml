@@ -79,7 +79,9 @@ jobs:
           AXSLCC="$(find "$RUNNER_TEMP/axslcc" -type f -name axslcc -print -quit)"
           test -n "$AXSLCC"
           chmod +x "$AXSLCC"
-          mkdir -p "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" /build/runtime/axslc
+          mkdir -p "$GITHUB_WORKSPACE/axmol/tools/external/axslcc"
+          sudo mkdir -p /build/runtime/axslc
+          sudo chown -R "$USER":"$USER" /build
           cp "$AXSLCC" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
           chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
           echo "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" >> "$GITHUB_PATH"
