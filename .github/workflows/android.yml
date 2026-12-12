@@ -98,6 +98,7 @@ jobs:
           input=""
           target="gles"
           output=""
+          stage=""
           while (($#)); do
             case "$1" in
               --lang=*) target="${1#*=}" ;;
@@ -105,7 +106,9 @@ jobs:
               --defines=*) IFS=',' read -ra defs <<< "${1#*=}"; for d in "${defs[@]}"; do args+=(-D "$d"); done ;;
               --include-dirs=*) IFS=',' read -ra dirs <<< "${1#*=}"; for d in "${dirs[@]}"; do args+=(-I "$d"); done ;;
               --output=*) output="${1#*=}" ;;
-              --vert=*|--frag=*|--comp=*) input="${1#*=}" ;;
+              --vert=*) input="${1#*=}"; stage="_vs" ;;
+              --frag=*) input="${1#*=}"; stage="_fs" ;;
+              --comp=*) input="${1#*=}"; stage="_cs" ;;
               --silent|--automap|--no-suffix) ;;
               --err-format=*|--profile=*) ;;
               *) if [[ "$1" == *.vert || "$1" == *.frag || "$1" == *.comp ]]; then input="$1"; else args+=("$1"); fi ;;
@@ -113,8 +116,13 @@ jobs:
             shift
           done
           [[ -n "$input" ]] || { echo "axslcc compatibility wrapper: missing shader input" >&2; exit 2; }
+          [[ -n "$stage" ]] || { echo "axslcc compatibility wrapper: missing shader stage" >&2; exit 2; }
+          ext="${input##*.}"
+          stem="${input%.*}"
+          temp_input="${RUNNER_TEMP:-/tmp}/$(basename "$stem")${stage}.${ext}"
+          cp "$input" "$temp_input"
           [[ -n "$output" ]] && args+=(-o "$output")
-          exec "$(dirname "$0")/axslcc.bin" "${args[@]}" -t "$target" "$input"
+          exec "$(dirname "$0")/axslcc.bin" "${args[@]}" -t "$target" "$temp_input"
           SH
           chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
           echo "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" >> "$GITHUB_PATH"
