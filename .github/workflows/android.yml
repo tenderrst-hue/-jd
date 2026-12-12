@@ -101,6 +101,21 @@ jobs:
           print("Patched NDK/CMake configuration for the pinned Axmol engine.")
           PY
 
+      - name: Fix HideSeek UILayer declaration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source/OpenGD-main/Source")
+          cpp = root / "HideSeek.cpp"
+          text = cpp.read_text()
+          if '#include "UILayer.h"' not in text:
+              headers = list(root.rglob("UILayer.h"))
+              if not headers:
+                  raise SystemExit("UILayer.h was not found in the OpenGD source tree")
+              cpp.write_text('#include "UILayer.h"\\n' + text)
+          print("Added the complete UILayer definition before accessing m_pHudLayer.")
+          PY
+
       - name: Build release APK
         working-directory: source/OpenGD-main/proj.android
         env:
