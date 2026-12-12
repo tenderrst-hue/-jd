@@ -128,6 +128,24 @@ jobs:
           print("Added the complete UILayer definition before accessing m_pHudLayer.")
           PY
 
+      - name: Fix Axmol Java package migration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source/OpenGD-main/proj.android/app/src")
+          files = list(root.rglob("*.java")) + list(root.rglob("*.kt"))
+          changed = []
+          for p in files:
+              s = p.read_text()
+              if "org.axmol.lib" in s:
+                  p.write_text(s.replace("org.axmol.lib", "dev.axmol.lib"))
+                  changed.append(str(p))
+          if not changed:
+              raise SystemExit("Expected legacy org.axmol.lib imports were not found.")
+          print("Migrated legacy Axmol Java imports to dev.axmol.lib:")
+          print("\\n".join(changed))
+          PY
+
       - name: Build release APK
         working-directory: source/OpenGD-main/proj.android
         env:
