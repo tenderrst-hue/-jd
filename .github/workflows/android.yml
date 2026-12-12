@@ -50,11 +50,19 @@ jobs:
           echo "$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_PATH"
 
       - name: Get Axmol engine
+        uses: actions/checkout@v4
+        with:
+          repository: axmolengine/axmol
+          ref: dev
+          path: axmol
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Configure Axmol engine
         run: |
-          git clone --depth 1 --recurse-submodules https://github.com/axmolengine/axmol "$RUNNER_TEMP/axmol"
-          test -f "$RUNNER_TEMP/axmol/core/platform/android/libaxmol/axutils.gradle"
-          echo "AX_ROOT=$RUNNER_TEMP/axmol" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/axmol/tools" >> "$GITHUB_PATH"
+          test -f "$GITHUB_WORKSPACE/axmol/core/platform/android/libaxmol/axutils.gradle"
+          echo "AX_ROOT=$GITHUB_WORKSPACE/axmol" >> "$GITHUB_ENV"
+          echo "$GITHUB_WORKSPACE/axmol/tools" >> "$GITHUB_PATH"
 
       - name: Build release APK
         working-directory: source/OpenGD-main/proj.android
