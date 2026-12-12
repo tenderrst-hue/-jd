@@ -88,13 +88,39 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/axmol/tools/external/axslcc"
           sudo mkdir -p /build/runtime/axslc
           sudo chown -R "$USER":"$USER" /build
-          cp "$AXSLCC" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
+          cp "$AXSLCC" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin"
           cp "$DXC_LIB" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/libdxcompiler.so"
+          chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin"
+          cat > "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          args=()
+          input=""
+          target="gles"
+          output=""
+          while (($#)); do
+            case "$1" in
+              --lang=*) target="${1#*=}" ;;
+              --lang) shift; target="$1" ;;
+              --defines=*) IFS=',' read -ra defs <<< "${1#*=}"; for d in "${defs[@]}"; do args+=(-D "$d"); done ;;
+              --include-dirs=*) IFS=',' read -ra dirs <<< "${1#*=}"; for d in "${dirs[@]}"; do args+=(-I "$d"); done ;;
+              --output=*) output="${1#*=}" ;;
+              --vert=*|--frag=*|--comp=*) input="${1#*=}" ;;
+              --silent|--automap|--no-suffix) ;;
+              --err-format=*|--profile=*) ;;
+              *) if [[ "$1" == *.vert || "$1" == *.frag || "$1" == *.comp ]]; then input="$1"; else args+=("$1"); fi ;;
+            esac
+            shift
+          done
+          [[ -n "$input" ]] || { echo "axslcc compatibility wrapper: missing shader input" >&2; exit 2; }
+          [[ -n "$output" ]] && args+=(-o "$output")
+          exec "$(dirname "$0")/axslcc.bin" "${args[@]}" -t "$target" "$input"
+          SH
           chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
           echo "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/axmol/tools/external/axslcc:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          ldd "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
-          "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" --version
+          ldd "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin"
+          "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin" --version
 
       - name: Patch legacy OpenGD Gradle configuration
         run: |
