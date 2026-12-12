@@ -60,9 +60,9 @@ jobs:
 
       - name: Configure Axmol engine
         run: |
-          test -f "$GITHUB_WORKSPACE/axmol/core/platform/android/libaxmol/axutils.gradle"
+          test -f "$GITHUB_WORKSPACE/axmol/axmol/platform/android/dsl/axmol.gradle"
           echo "AX_ROOT=$GITHUB_WORKSPACE/axmol" >> "$GITHUB_ENV"
-          echo "$GITHUB_WORKSPACE/axmol/tools" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/axmol/tools/cmdline" >> "$GITHUB_PATH"
 
       - name: Build release APK
         working-directory: source/OpenGD-main/proj.android
