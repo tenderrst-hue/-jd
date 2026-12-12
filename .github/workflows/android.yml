@@ -72,63 +72,20 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/axslcc"
           curl -fL --retry 3 \
-            "https://github.com/axmolengine/axslcc/releases/download/v4.0.2/axslcc-4.0.2-linux-x64.tar.gz" \
+            "https://github.com/axmolengine/axslcc/releases/download/v1.14.0/axslcc-1.14.0-linux.tar.gz" \
             -o "$RUNNER_TEMP/axslcc.tar.gz"
-          echo "008846a76016878b0adb0a08fcab3af79f460806b85ef7231d9954d09de09f0e  $RUNNER_TEMP/axslcc.tar.gz" | sha256sum -c -
+          echo "c8a9113f942f3025aaa5dfd46440b3256915a5b5a02fade6b2884bb4be69d7a2  $RUNNER_TEMP/axslcc.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/axslcc.tar.gz" -C "$RUNNER_TEMP/axslcc"
           AXSLCC="$(find "$RUNNER_TEMP/axslcc" -type f -name axslcc -print -quit)"
-          DXC_LIB="$(find "$RUNNER_TEMP/axslcc" -type f -name 'libdxcompiler.so' -print -quit)"
-          test -n "$AXSLCC"
-          test -n "$DXC_LIB" || {
-            echo "::error::The axslcc release archive does not contain libdxcompiler.so."
-            find "$RUNNER_TEMP/axslcc" -maxdepth 4 -type f -print
-            exit 1
-          }
+          test -n "$AXSLCC" || { find "$RUNNER_TEMP/axslcc" -maxdepth 4 -type f -print; exit 1; }
           chmod +x "$AXSLCC"
           mkdir -p "$GITHUB_WORKSPACE/axmol/tools/external/axslcc"
           sudo mkdir -p /build/runtime/axslc
           sudo chown -R "$USER":"$USER" /build
-          cp "$AXSLCC" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin"
-          cp "$DXC_LIB" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/libdxcompiler.so"
-          chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin"
-          cat > "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" <<'SH'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          args=()
-          input=""
-          target="gles"
-          output=""
-          stage=""
-          while (($#)); do
-            case "$1" in
-              --lang=*) target="${1#*=}" ;;
-              --lang) shift; target="$1" ;;
-              --defines=*) IFS=',' read -ra defs <<< "${1#*=}"; for d in "${defs[@]}"; do args+=(-D "$d"); done ;;
-              --include-dirs=*) IFS=',' read -ra dirs <<< "${1#*=}"; for d in "${dirs[@]}"; do args+=(-I "$d"); done ;;
-              --output=*) output="${1#*=}" ;;
-              --vert=*) input="${1#*=}"; stage="_vs" ;;
-              --frag=*) input="${1#*=}"; stage="_fs" ;;
-              --comp=*) input="${1#*=}"; stage="_cs" ;;
-              --silent|--automap|--no-suffix) ;;
-              --err-format=*|--profile=*) ;;
-              *) if [[ "$1" == *.vert || "$1" == *.frag || "$1" == *.comp ]]; then input="$1"; else args+=("$1"); fi ;;
-            esac
-            shift
-          done
-          [[ -n "$input" ]] || { echo "axslcc compatibility wrapper: missing shader input" >&2; exit 2; }
-          [[ -n "$stage" ]] || { echo "axslcc compatibility wrapper: missing shader stage" >&2; exit 2; }
-          ext="${input##*.}"
-          stem="${input%.*}"
-          temp_input="${RUNNER_TEMP:-/tmp}/$(basename "$stem")${stage}.${ext}"
-          cp "$input" "$temp_input"
-          [[ -n "$output" ]] && args+=(-o "$output")
-          exec "$(dirname "$0")/axslcc.bin" "${args[@]}" -t "$target" "$temp_input"
-          SH
+          cp "$AXSLCC" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
           chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
           echo "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" >> "$GITHUB_PATH"
-          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/axmol/tools/external/axslcc:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          ldd "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin"
-          "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc.bin" --version
+          "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" --version
 
       - name: Patch legacy OpenGD Gradle configuration
         run: |
