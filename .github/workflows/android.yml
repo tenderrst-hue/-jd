@@ -38,16 +38,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Configure preinstalled Android SDK
+      - name: Configure Android SDK
         run: |
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
       - name: Install Android build tools
         run: |
-          sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+          sdkmanager --install "platforms;android-33" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_PATH"
 
       - name: Get Axmol engine
         uses: actions/checkout@v4
@@ -67,11 +67,26 @@ jobs:
           echo "AX_ROOT=$GITHUB_WORKSPACE/axmol" >> "$GITHUB_ENV"
           echo "$GITHUB_WORKSPACE/axmol/tools/cmdline" >> "$GITHUB_PATH"
 
+      - name: Patch legacy OpenGD Gradle configuration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/OpenGD-main/proj.android/app/build.gradle")
+          s = p.read_text()
+          old = "def nbtInfo = axutils.findNativeBuildTools(project)"
+          new = 'def nbtInfo = ["27.2.12479018", null, "3.22.1", "[]"]'
+          if old not in s:
+              raise SystemExit("Expected legacy axutils call was not found; refusing to patch an unknown Gradle file.")
+          p.write_text(s.replace(old, new, 1))
+          print("Patched NDK/CMake configuration for the pinned Axmol engine.")
+          PY
+
       - name: Build release APK
         working-directory: source/OpenGD-main/proj.android
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
+          AX_ROOT: ${{ env.AX_ROOT }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleRelease
