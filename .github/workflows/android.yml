@@ -112,7 +112,7 @@ jobs:
               headers = list(root.rglob("UILayer.h"))
               if not headers:
                   raise SystemExit("UILayer.h was not found in the OpenGD source tree")
-              cpp.write_text('#include "UILayer.h"\\n' + text)
+              cpp.write_text('#include "UILayer.h"' + chr(10) + text)
           print("Added the complete UILayer definition before accessing m_pHudLayer.")
           PY
 
