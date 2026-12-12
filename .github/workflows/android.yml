@@ -46,7 +46,7 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager --install "platforms;android-33" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+          sdkmanager --install "platforms;android-33" "build-tools;35.0.0" "cmake;3.31.6" "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Get Axmol engine
@@ -63,7 +63,7 @@ jobs:
           test -f "$GITHUB_WORKSPACE/axmol/core/platform/android/libaxmol/axutils.gradle"
           mkdir -p "$GITHUB_WORKSPACE/axmol/1k"
           printf "android_sdk_root=%s\n" "$ANDROID_HOME" > "$GITHUB_WORKSPACE/axmol/1k/.env"
-          sed -i "s/^ndk=.*/ndk=27.2.12479018/; s/^cmake=.*/cmake=3.22.1/" "$GITHUB_WORKSPACE/axmol/1k/build.profiles"
+          sed -i "s/^ndk=.*/ndk=27.2.12479018/; s/^cmake=.*/cmake=3.31.6/" "$GITHUB_WORKSPACE/axmol/1k/build.profiles"
           echo "AX_ROOT=$GITHUB_WORKSPACE/axmol" >> "$GITHUB_ENV"
           echo "$GITHUB_WORKSPACE/axmol/tools/cmdline" >> "$GITHUB_PATH"
 
@@ -79,8 +79,11 @@ jobs:
           AXSLCC="$(find "$RUNNER_TEMP/axslcc" -type f -name axslcc -print -quit)"
           test -n "$AXSLCC"
           chmod +x "$AXSLCC"
-          echo "$(dirname "$AXSLCC")" >> "$GITHUB_PATH"
-          "$AXSLCC" --version || true
+          mkdir -p "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" /build/runtime/axslc
+          cp "$AXSLCC" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
+          chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
+          echo "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" >> "$GITHUB_PATH"
+          "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" --version || true
 
       - name: Patch legacy OpenGD Gradle configuration
         run: |
@@ -89,7 +92,7 @@ jobs:
           p = Path("source/OpenGD-main/proj.android/app/build.gradle")
           s = p.read_text()
           old = "def nbtInfo = axutils.findNativeBuildTools(project)"
-          new = 'def nbtInfo = ["27.2.12479018", null, "3.22.1", "[]"]'
+          new = 'def nbtInfo = ["27.2.12479018", null, "3.31.6", "[]"]'
           if old not in s:
               raise SystemExit("Expected legacy axutils call was not found; refusing to patch an unknown Gradle file.")
           p.write_text(s.replace(old, new, 1))
