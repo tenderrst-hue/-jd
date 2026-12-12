@@ -77,15 +77,24 @@ jobs:
           echo "008846a76016878b0adb0a08fcab3af79f460806b85ef7231d9954d09de09f0e  $RUNNER_TEMP/axslcc.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/axslcc.tar.gz" -C "$RUNNER_TEMP/axslcc"
           AXSLCC="$(find "$RUNNER_TEMP/axslcc" -type f -name axslcc -print -quit)"
+          DXC_LIB="$(find "$RUNNER_TEMP/axslcc" -type f -name 'libdxcompiler.so' -print -quit)"
           test -n "$AXSLCC"
+          test -n "$DXC_LIB" || {
+            echo "::error::The axslcc release archive does not contain libdxcompiler.so."
+            find "$RUNNER_TEMP/axslcc" -maxdepth 4 -type f -print
+            exit 1
+          }
           chmod +x "$AXSLCC"
           mkdir -p "$GITHUB_WORKSPACE/axmol/tools/external/axslcc"
           sudo mkdir -p /build/runtime/axslc
           sudo chown -R "$USER":"$USER" /build
           cp "$AXSLCC" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
+          cp "$DXC_LIB" "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/libdxcompiler.so"
           chmod +x "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
           echo "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" >> "$GITHUB_PATH"
-          "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" --version || true
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/axmol/tools/external/axslcc:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          ldd "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc"
+          "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" --version
 
       - name: Patch legacy OpenGD Gradle configuration
         run: |
