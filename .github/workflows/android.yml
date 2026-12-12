@@ -46,7 +46,7 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager --install "platforms;android-33" "build-tools;35.0.0" "cmake;3.31.6" "ndk;27.2.12479018"
+          sdkmanager --install "platforms;android-33" "platforms;android-34" "build-tools;35.0.0" "cmake;3.31.6" "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Get Axmol engine
@@ -87,6 +87,18 @@ jobs:
           echo "$GITHUB_WORKSPACE/axmol/tools/external/axslcc" >> "$GITHUB_PATH"
           "$GITHUB_WORKSPACE/axmol/tools/external/axslcc/axslcc" --version
 
+      - name: Update OpenGD compile SDK for Media3
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/OpenGD-main/proj.android/gradle.properties")
+          s = p.read_text()
+          old = "PROP_COMPILE_SDK_VERSION=33"
+          if old not in s:
+              raise SystemExit("Expected compile SDK 33 setting was not found.")
+          p.write_text(s.replace(old, "PROP_COMPILE_SDK_VERSION=34", 1))
+          print("Updated compile SDK to 34 for AndroidX Media3 dependencies.")
+          PY
       - name: Patch legacy OpenGD Gradle configuration
         run: |
           python3 - <<'PY'
